@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Courtroom Quiz ⚖️</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --card: #1e293b;      /* slate-800 */
+      --text: #e5e7eb;      /* slate-200 */
+      --muted: #94a3b8;     /* slate-400 */
+      --accent: #38bdf8;    /* sky-400 */
+      --correct: #22c55e;   /* green-500 */
+      --wrong: #ef4444;     /* red-500 */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220, #0f172a 30%, #0f172a);
+      color: var(--text); min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    }
+    .card {
+      width: 100%; max-width: 720px; background: var(--card);
+      border: 1px solid rgba(255,255,255,.06); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      animation: floatIn .5s ease both;
+    }
+    @keyframes floatIn { from { transform: translateY(8px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .sub { color: var(--muted); margin-bottom: 20px; }
+    .qnum { color: var(--muted); margin-bottom: 8px; }
+    .question { font-size: 20px; margin: 6px 0 16px; line-height: 1.35; }
+    .choices { display: grid; gap: 10px; margin: 16px 0 6px; }
+    button.choice {
+      text-align: left; width: 100%; border: 1px solid rgba(255,255,255,.1); background: #0b1220;
+      color: var(--text); padding: 12px 14px; border-radius: 10px; cursor: pointer; font-size: 16px;
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+    }
+    button.choice:hover { transform: translateY(-1px); border-color: var(--accent); }
+    button.choice.correct { border-color: var(--correct); background: rgba(34,197,94,.08); }
+    button.choice.wrong { border-color: var(--wrong); background: rgba(239,68,68,.08); }
+    .explain { color: var(--muted); margin-top: 10px; min-height: 24px; }
+    .bar {
+      height: 10px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; margin: 12px 0 18px;
+    }
+    .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #60a5fa);
+      transition: width .35s ease; }
+    .footer {
+      display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,.12); background: #0b1220; color: var(--text);
+      padding: 10px 14px; border-radius: 10px; cursor: pointer; font-size: 15px;
+    }
+    .btn.primary { border-color: var(--accent); }
+    .score { color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Courtroom Quiz ⚖️</h1>
+    <div class="sub">Test what you know about courtroom roles, objections, and procedures.</div>
+
+    <div class="qnum" id="qnum"></div>
+    <div class="question" id="question"></div>
+
+    <div class="choices" id="choices"></div>
+    <div class="explain" id="explain"></div>
+
+    <div class="bar"><div id="progress"></div></div>
+
+    <div class="footer">
+      <div class="score" id="score">Score: 0</div>
+      <div>
+        <button class="btn" id="again" style="display:none;">Play again</button>
+        <button class="btn primary" id="share">Share</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // You can edit or add questions easily here:
+    const QUESTIONS = [
+      {
+        q: "Who presents evidence and argues on behalf of a party in court?",
+        choices: ["Judge", "Lawyer", "Clerk", "Jury"],
+        answer: 1,
+        why: "Lawyers advocate for their clients, present evidence, and examine witnesses."
+      },
+      {
+        q: "What is the purpose of saying “Objection” during trial?",
+        choices: ["Agree with testimony", "Challenge improper evidence or questions", "Request a break", "Ask the jury to decide now"],
+        answer: 1,
+        why: "An objection asks the judge to rule that a question or evidence violates the rules."
+      },
+      {
+        q: "Which objection challenges a question that suggests the desired answer?",
+        choices: ["Hearsay", "Leading", "Speculation", "Irrelevant"],
+        answer: 1,
+        why: "A leading question suggests the answer; it's limited on direct examination."
+      },
+      {
+        q: "Who decides questions of law during a jury trial?",
+        choices: ["Jury", "Judge", "Bailiff", "Court reporter"],
+        answer: 1,
+        why: "The judge rules on legal issues; the jury determines the facts."
+      },
+      {
+        q: "“Hearsay” generally refers to:",
+        choices: [
+          "Out-of-court statement offered to prove the truth of what it asserts",
+          "Any statement said loudly",
+          "A judge’s instructions",
+          "A witness forgetting details"
+        ],
+        answer: 0,
+        why: "That’s the classic definition of hearsay; it’s usually inadmissible unless an exception applies."
+      }
+    ];
+
+    let idx = 0, score = 0, locked = false;
+
+    const qnumEl = document.getElementById("qnum");
+    const qEl = document.getElementById("question");
+    const choicesEl = document.getElementById("choices");
+    const explainEl = document.getElementById("explain");
+    const scoreEl = document.getElementById("score");
+    const progressEl = document.getElementById("progress");
+    const againBtn = document.getElementById("again");
+    const shareBtn = document.getElementById("share");
+
+    function render() {
+      const total = QUESTIONS.length;
+      qnumEl.textContent = `Question ${idx + 1} of ${total}`;
+      qEl.textContent = QUESTIONS[idx].q;
+      explainEl.textContent = "";
+      choicesEl.innerHTML = "";
+      locked = false;
+
+      QUESTIONS[idx].choices.forEach((text, i) => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = `${"ABCD"[i]}. ${text}`;
+        b.onclick = () => pick(i, b);
+        choicesEl.appendChild(b);
+      });
+
+      progressEl.style.width = `${(idx / total) * 100}%`;
+      againBtn.style.display = "none";
+    }
+
+    function pick(i, btn) {
+      if (locked) return;
+      locked = true;
+
+      const correct = QUESTIONS[idx].answer;
+      const buttons = [...document.querySelectorAll(".choice")];
+
+      buttons.forEach((b, j) => {
+        if (j === correct) b.classList.add("correct");
+        if (j === i && i !== correct) b.classList.add("wrong");
+        b.disabled = true;
+      });
+
+      if (i === correct) score++;
+
+      scoreEl.textContent = `Score: ${score}`;
+      explainEl.textContent = QUESTIONS[idx].why;
+
+      setTimeout(next, 800);
+    }
+
+    function next() {
+      const total = QUESTIONS.length;
+      idx++;
+      if (idx < total) {
+        render();
+      } else {
+        qnumEl.textContent = "All done!";
+        qEl.textContent = `Final Score: ${score}/${total}`;
+        choicesEl.innerHTML = "";
+        explainEl.textContent = "Great work. Want to try again or share your score?";
+        progressEl.style.width = "100%";
+        againBtn.style.display = "inline-block";
+      }
+    }
+
+    againBtn.onclick = () => { idx = 0; score = 0; render(); };
+
+    shareBtn.onclick = async () => {
+      const url = window.location.href;
+      const msg = `I just played the Courtroom Quiz and scored ${score}/${QUESTIONS.length}! ${url}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: "Courtroom Quiz", text: msg, url }); } catch {}
+      } else {
+        navigator.clipboard.writeText(msg);
+        shareBtn.textContent = "Copied!";
+        setTimeout(() => shareBtn.textContent = "Share", 1200);
+      }
+    };
+
+    render();
+  </script>
+</body>
+</html>
+

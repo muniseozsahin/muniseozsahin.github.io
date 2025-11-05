@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taylor Swift Mood Recommender 💖</title>
+  <!-- <link rel="stylesheet" href="styles.css" /> -->
+  <!--
+    SCHOOL-FRIENDLY VERSION (with inline comments)
+  -->
+  <style>
+    :root {
+      --bg: #0f172a;        /* background color */
+      --panel: #111827;     /* main card panel */
+      --card: #1f2937;      /* inner card */
+      --text: #e5e7eb;      /* light text */
+      --muted: #9ca3af;     /* muted text */
+      --accent: #f472b6;    /* pink accent */
+      --accent2: #60a5fa;   /* blue accent */
+      --good: #22c55e;      /* green for success */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text); background: radial-gradient(1200px 600px at 20% -10%, #1b2540, #0f172a);
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    }
+    .wrap { width: 100%; max-width: 640px;}
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--card));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px; padding: 20px 20px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: .2px; }
+    .sub { color: var(--muted); margin: 0 0 18px; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .row { grid-template-columns: 2fr 1fr; } }
+    label { font-size: 14px; color: var(--muted); display:block; margin-bottom: 6px; }
+
+    select, button {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12);
+      background: #0b1220; color: var(--text); font-size: 15px;
+    }
+    button { cursor: pointer; transition: transform .06s ease, border-color .2s ease; }
+    button:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .primary { border-color: var(--accent); }
+
+    .out { margin-top: 14px; display: grid; gap: 10px; }
+    .song { border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 12px 14px; background: #0b1220; }
+    .song b { color: white; }
+    .muted { color: var(--muted); }
+
+    .footer { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    .note { font-size: 12px; color: var(--muted); }
+
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body> <!-- Body holds all visible elements -->
+  <div class="wrap"> <!-- Centers the card container -->
+    <div class="card" role="region" aria-labelledby="title"> <!-- Main card region with accessibility labels -->
+      <h1 id="title">Taylor Swift Mood Recommender 💖</h1> <!-- Title heading -->
+      <p class="sub">Pick a mood and get song ideas.</p> <!-- Subtitle text -->
+
+      <div class="row" aria-label="controls"> <!-- Container for dropdown and button -->
+        <div>
+          <label for="mood">Mood</label> <!-- Label for the dropdown -->
+          <select id="mood" aria-label="Choose a mood"></select> <!-- JS: moodSelect variable -->
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="recommend" class="primary" aria-label="Recommend songs">Recommend 🎵</button> <!-- JS: recommendBtn variable -->
+        </div>
+      </div>
+
+      <div class="out" id="out" aria-live="polite"></div> <!-- JS: out variable - displays song results -->
+
+      <div class="footer"> <!-- Bottom notes and action buttons -->
+        <div class="note">Tip: Click a title to search on YouTube. (For fun only — don’t rely on results.)</div>
+        <div>
+          <button id="surprise" title="Pick a random mood">Surprise me ✨</button> <!-- JS: surpriseBtn variable -->
+          <button id="share">Share</button> <!-- JS: shareBtn variable -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ASCII DOM MAP (for learning) =====================
+       Legend: [JS] used by JavaScript  |  [ARIA] accessibility attribute
+               .class CSS class         |  #id element id
+       Dynamic nodes created by JS are marked (dynamic)
+  ========================================================================= -->
+  <details style="margin-top:14px;">
+    <summary>▶ DOM map (ASCII)</summary>
+    <pre>
+      Document
+      └─ html
+        ├─ head
+        └─ body
+            └─ div.wrap (.wrap)
+              └─ div.card (.card) [ARIA: role="region" aria-labelledby="title"]
+                  ├─ h1#title                (Section title for the region)
+                  ├─ p.sub (.sub)            (Subtitle/help text)
+                  ├─ div.row (.row) [ARIA: aria-label="controls"]
+                  │  ├─ div
+                  │  │  ├─ label[for="mood"]
+                  │  │  └─ select#mood [JS: moodSelect] [ARIA: aria-label="Choose a mood"]
+                  │  └─ div
+                  │     ├─ label (spacer)
+                  │     └─ button#recommend.primary [JS: recommendBtn] [ARIA: aria-label="Recommend songs"]
+                  ├─ div.out#out (.out) [JS: out] [ARIA: aria-live="polite"]
+                  │  └─ (dynamic) div.song (.song)
+                  │     └─ (dynamic) a[target="_blank"][rel="noopener"] (YouTube search link)
+                  └─ div.footer (.footer)
+                    ├─ div.note (.note)
+                    └─ div
+                        ├─ button#surprise [JS: surpriseBtn] (title="Pick a random mood")
+                        └─ button#share    [JS: shareBtn]
+    </pre>
+  </details>
+
+  <script>
+    // -----------------------
+    // JavaScript starts here
+    // -----------------------
+
+    // Connect elements by ID to JS variables
+    const moodSelect   = document.getElementById('mood');       // dropdown
+    const out          = document.getElementById('out');        // song results area
+    const recommendBtn = document.getElementById('recommend');  // Recommend button
+    const surpriseBtn  = document.getElementById('surprise');   // Surprise button
+    const shareBtn     = document.getElementById('share');      // Share button
+
+    // -----------------------
+    // Data: moods -> songs
+    // -----------------------
+    // Titles only (fair to reference). Add/remove freely.
+    const SONGS_BY_MOOD = {
+      happy:      ["Shake It Off", "Paper Rings", "Bejeweled", "Starlight"],
+      confident:  ["The Man", "...Ready For It?", "Long Live", "Style"],
+      focused:    ["Lavender Haze", "New Romantics", "I Know Places", "Wildest Dreams"],
+      calm:       ["Cardigan", "Invisible String", "Enchanted", "Begin Again"],
+      sad:        ["All Too Well", "Back To December", "Dear John", "My Tears Ricochet"],
+      energetic:  ["Cruel Summer", "Don’t Blame Me", "Look What You Made Me Do", "I Did Something Bad"],
+      nostalgic:  ["You Belong With Me", "Love Story", "Fifteen", "Tim McGraw"],
+      reflective: ["Marjorie", "Mirrorball", "The Archer", "The Lakes"]
+    };
+
+    // Persist last chosen mood
+    const LS_KEY = 'tswift:lastMood';
+
+    // Populate the <select> from the keys of SONGS_BY_MOOD
+    function populateMoods() {
+      const moods = Object.keys(SONGS_BY_MOOD);
+      // Clear any residual <option>s
+      moodSelect.innerHTML = '';
+      for (const m of moods) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m[0].toUpperCase() + m.slice(1);
+        moodSelect.appendChild(opt);
+      }
+      const last = localStorage.getItem(LS_KEY);
+      moodSelect.value = (last && SONGS_BY_MOOD[last]) ? last : 'happy';
+    }
+
+    // Small helper: safe YouTube search link
+    function ytSearchUrl(query) {
+      const q = encodeURIComponent(`Taylor Swift ${query}`);
+      return `https://www.youtube.com/results?search_query=${q}`;
+    }
+
+    // Utility: choose up to n random unique items
+    function pickRandom(arr, n) {
+      const pool = [...arr];
+      const out = [];
+      while (pool.length && out.length < n) {
+        const i = Math.floor(Math.random() * pool.length);
+        out.push(pool.splice(i, 1)[0]);
+      }
+      return out;
+    }
+
+    // Escape potentially unsafe HTML characters
+    function escapeHtml(s) {
+      return s.replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Render recommendations for a mood
+    function renderForMood(mood) {
+      const songs = SONGS_BY_MOOD[mood] || [];
+      out.innerHTML = '';
+      if (!songs.length) {
+        out.innerHTML = `<div class="muted">No songs for this mood yet. Try a different mood.</div>`;
+        return;
+      }
+
+      const picks = pickRandom(songs, 3); // show up to 3
+      for (const title of picks) {
+        const card = document.createElement('div');
+        card.className = 'song';
+        card.innerHTML = `
+          <b>${escapeHtml(title)}</b>
+          <div class="muted">Open on <a target="_blank" rel="noopener" href="${ytSearchUrl(title)}">YouTube</a></div>
+        `;
+        out.appendChild(card);
+      }
+
+      localStorage.setItem(LS_KEY, mood); // remember selection
+    }
+
+    // Event wiring
+    recommendBtn.addEventListener('click', () => renderForMood(moodSelect.value));
+    surpriseBtn.addEventListener('click', () => {
+      const moods = Object.keys(SONGS_BY_MOOD);
+      const m = moods[Math.floor(Math.random() * moods.length)];
+      moodSelect.value = m;
+      renderForMood(m);
+    });
+    shareBtn.addEventListener('click', async () => {
+      const url = window.location.href;
+      const msg = `Check out my Taylor Swift Mood Recommender: ${url}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, text: msg, url }); } catch {}
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(msg);
+        shareBtn.textContent = 'Copied!';
+        setTimeout(() => shareBtn.textContent = 'Share', 1200);
+      }
+    });
+
+    // Boot
+    populateMoods();
+    renderForMood(moodSelect.value);
+  </script>
+  <!-- <script src="script.js"></script> -->
+</body>
+</html>
